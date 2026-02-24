@@ -8,7 +8,8 @@ import pytest
 
 from reconciliation.adapters import CsvAdapter
 from reconciliation.core.config import load_config
-from reconciliation.core.models import Transaction
+from reconciliation.core.enums import MatchStatus
+from reconciliation.core.models import MatchResult, Transaction
 
 
 @pytest.fixture
@@ -49,4 +50,22 @@ def make_transaction():
         }
         defaults.update(kwargs)
         return Transaction(**defaults)
+    return _make
+
+
+@pytest.fixture
+def make_match_result(make_transaction):
+    """Factory fixture for creating match results with custom fields."""
+    def _make(**kwargs):
+        defaults = {
+            "source_transaction": make_transaction(),
+            "target_transaction": make_transaction(source="source2"),
+            "status": MatchStatus.MATCHED,
+            "confidence": 1.0,
+            "matched_by": "strict",
+            "has_duplicates": False,
+            "mismatches": [],
+        }
+        defaults.update(kwargs)
+        return MatchResult(**defaults)
     return _make
