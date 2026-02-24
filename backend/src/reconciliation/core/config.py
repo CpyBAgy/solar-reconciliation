@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticValidationError
 from pydantic_settings import BaseSettings
 
-from .exceptions import ConfigurationError
+from reconciliation.core.exceptions import ConfigurationError
 
 logger = logging.getLogger(__name__)
 

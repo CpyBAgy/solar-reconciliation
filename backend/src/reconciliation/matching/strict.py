@@ -7,8 +7,7 @@ from datetime import datetime
 from reconciliation.core.config import StrictMatchingConfig
 from reconciliation.core.enums import MatchStatus, MismatchType
 from reconciliation.core.models import MatchResult, MismatchDetail, Transaction
-
-from .base import BaseMatcher
+from reconciliation.matching.base import BaseMatcher
 
 logger = logging.getLogger(__name__)
 

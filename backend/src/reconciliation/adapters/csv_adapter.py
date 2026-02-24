@@ -8,11 +8,10 @@ from pathlib import Path
 
 from pydantic import ValidationError as PydanticValidationError
 
+from reconciliation.adapters.base import BaseAdapter
 from reconciliation.core.enums import TransactionStatus
 from reconciliation.core.exceptions import AdapterError, ValidationError
 from reconciliation.core.models import Transaction, ValidationResult
-
-from .base import BaseAdapter
 
 logger = logging.getLogger(__name__)
 

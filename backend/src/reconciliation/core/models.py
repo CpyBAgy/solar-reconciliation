@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
-from .enums import MatchStatus, MismatchType, TransactionStatus
+from reconciliation.core.enums import MatchStatus, MismatchType, TransactionStatus
 
 
 class Transaction(BaseModel):

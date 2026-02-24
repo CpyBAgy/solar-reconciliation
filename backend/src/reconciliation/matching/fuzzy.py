@@ -8,8 +8,7 @@ from decimal import Decimal
 from reconciliation.core.config import FuzzyMatchingConfig
 from reconciliation.core.enums import MatchStatus, MismatchType
 from reconciliation.core.models import MatchResult, MismatchDetail, Transaction
-
-from .base import BaseMatcher
+from reconciliation.matching.base import BaseMatcher
 
 logger = logging.getLogger(__name__)
 
