@@ -32,36 +32,28 @@ class StrictMatcher(BaseMatcher):
         for source_txn in source_transactions:
             key = self._build_key(source_txn, self.config.key_fields)
             target_txn = target_index.get(key)
-
             has_duplicates = len(source_keys_index[key]) > 1
 
             if target_txn is None:
-                results.append(
-                    MatchResult(
-                        source_transaction=source_txn,
-                        target_transaction=None,
-                        status=MatchStatus.MISSING_IN_TARGET,
-                        confidence=0.0,
-                        matched_by="strict",
-                        has_duplicates=has_duplicates,
-                    )
-                )
+                mismatches = []
             else:
                 mismatches = self._compare_transactions(source_txn, target_txn)
-                status = MatchStatus.MATCHED if not mismatches else MatchStatus.MISMATCHED
-
-                results.append(
-                    MatchResult(
-                        source_transaction=source_txn,
-                        target_transaction=target_txn,
-                        status=status,
-                        mismatches=mismatches,
-                        confidence=1.0 if status == MatchStatus.MATCHED else 0.5,
-                        matched_by="strict",
-                        has_duplicates=has_duplicates,
-                    )
-                )
                 matched_target_ids.add(id(target_txn))
+
+            status = self._determine_status(target_txn, mismatches)
+            confidence = self._calculate_confidence(target_txn, mismatches)
+
+            results.append(
+                MatchResult(
+                    source_transaction=source_txn,
+                    target_transaction=target_txn,
+                    status=status,
+                    mismatches=mismatches,
+                    confidence=confidence,
+                    matched_by="strict",
+                    has_duplicates=has_duplicates,
+                )
+            )
 
         for target_txn in target_transactions:
             if id(target_txn) not in matched_target_ids:
@@ -108,6 +100,20 @@ class StrictMatcher(BaseMatcher):
     def _build_key(self, transaction: Transaction, key_fields: list[str]) -> tuple:
         """Build composite key from transaction fields."""
         return tuple(getattr(transaction, field) for field in key_fields)
+
+    def _determine_status(self, target_txn: Transaction | None, mismatches: list) -> MatchStatus:
+        """Determine match status based on target presence and mismatches."""
+        if target_txn is None:
+            return MatchStatus.MISSING_IN_TARGET
+
+        return MatchStatus.MATCHED if not mismatches else MatchStatus.MISMATCHED
+
+    def _calculate_confidence(self, target_txn: Transaction | None, mismatches: list) -> float:
+        """Calculate confidence score."""
+        if target_txn is None:
+            return 0.0
+
+        return 1.0 if not mismatches else 0.5
 
     def _compare_transactions(
         self, source: Transaction, target: Transaction

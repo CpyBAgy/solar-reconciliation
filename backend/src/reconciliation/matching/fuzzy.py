@@ -42,46 +42,26 @@ class FuzzyMatcher(BaseMatcher):
             )
 
             if target_txn is None:
-                results.append(
-                    MatchResult(
-                        source_transaction=source_txn,
-                        target_transaction=None,
-                        status=MatchStatus.MISSING_IN_TARGET,
-                        confidence=0.0,
-                        matched_by="fuzzy",
-                        has_duplicates=has_duplicates,
-                    )
-                )
+                mismatches, confidence = [], 0.0
+                matched_by = "fuzzy"
             else:
                 mismatches, confidence = self._compare_with_tolerance(source_txn, target_txn)
-
-                if confidence < self.config.confidence_threshold:
-                    results.append(
-                        MatchResult(
-                            source_transaction=source_txn,
-                            target_transaction=target_txn,
-                            status=MatchStatus.MISMATCHED,
-                            mismatches=mismatches,
-                            confidence=confidence,
-                            matched_by=f"fuzzy:{matched_by}",
-                            has_duplicates=has_duplicates,
-                        )
-                    )
-                else:
-                    status = MatchStatus.MATCHED if not mismatches else MatchStatus.MISMATCHED
-                    results.append(
-                        MatchResult(
-                            source_transaction=source_txn,
-                            target_transaction=target_txn,
-                            status=status,
-                            mismatches=mismatches,
-                            confidence=confidence,
-                            matched_by=f"fuzzy:{matched_by}",
-                            has_duplicates=has_duplicates,
-                        )
-                    )
-
+                matched_by = f"fuzzy:{matched_by}"
                 matched_target_ids.add(id(target_txn))
+
+            status = self._determine_status(target_txn, mismatches, confidence)
+
+            results.append(
+                MatchResult(
+                    source_transaction=source_txn,
+                    target_transaction=target_txn,
+                    status=status,
+                    mismatches=mismatches,
+                    confidence=confidence,
+                    matched_by=matched_by,
+                    has_duplicates=has_duplicates,
+                )
+            )
 
         for target_txn in target_transactions:
             if id(target_txn) not in matched_target_ids:
@@ -152,6 +132,18 @@ class FuzzyMatcher(BaseMatcher):
     def _build_key(self, transaction: Transaction, key_fields: list[str]) -> tuple:
         """Build composite key from transaction fields."""
         return tuple(getattr(transaction, field) for field in key_fields)
+
+    def _determine_status(
+        self, target_txn: Transaction | None, mismatches: list, confidence: float
+    ) -> MatchStatus:
+        """Determine match status based on target presence, mismatches and confidence."""
+        if target_txn is None:
+            return MatchStatus.MISSING_IN_TARGET
+
+        if confidence < self.config.confidence_threshold:
+            return MatchStatus.MISMATCHED
+
+        return MatchStatus.MATCHED if not mismatches else MatchStatus.MISMATCHED
 
     def _compare_with_tolerance(
         self, source: Transaction, target: Transaction

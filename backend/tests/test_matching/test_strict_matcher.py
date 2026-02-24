@@ -2,22 +2,11 @@
 
 from datetime import datetime
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
-from reconciliation.adapters import CsvAdapter
-from reconciliation.core.config import load_config
 from reconciliation.core.enums import MatchStatus, MismatchType
-from reconciliation.core.models import Transaction
 from reconciliation.matching import StrictMatcher
-
-
-@pytest.fixture
-def app_config():
-    """Load application configuration."""
-    config_path = Path(__file__).parent.parent.parent / "configs" / "default.yaml"
-    return load_config(config_path)
 
 
 @pytest.fixture
@@ -26,47 +15,10 @@ def strict_matcher(app_config):
     return StrictMatcher(app_config.matching.strict)
 
 
-@pytest.fixture
-def processing_transactions(app_config):
-    """Load processing transactions from fixture CSV."""
-    csv_path = Path(__file__).parent.parent / "fixtures" / "source_processing.csv"
-    adapter = CsvAdapter(app_config.sources.processing)
-    return adapter.read(csv_path)
-
-
-@pytest.fixture
-def payment_system_transactions(app_config):
-    """Load payment system transactions from fixture CSV."""
-    csv_path = Path(__file__).parent.parent / "fixtures" / "source_payment_system.csv"
-    adapter = CsvAdapter(app_config.sources.payment_system)
-    return adapter.read(csv_path)
-
-
-def test_strict_matching_perfect_match(strict_matcher):
+def test_strict_matching_perfect_match(strict_matcher, make_transaction):
     """Test strict matching with identical transactions."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        )
-    ]
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source2",
-        )
-    ]
+    source = [make_transaction()]
+    target = [make_transaction(source="source2")]
 
     results = strict_matcher.match(source, target)
 
@@ -78,31 +30,10 @@ def test_strict_matching_perfect_match(strict_matcher):
     assert results[0].has_duplicates is False
 
 
-def test_strict_matching_with_mismatch(strict_matcher):
+def test_strict_matching_with_mismatch(strict_matcher, make_transaction):
     """Test strict matching with field mismatches."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        )
-    ]
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1600.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="declined",
-            source="source2",
-        )
-    ]
+    source = [make_transaction()]
+    target = [make_transaction(amount=Decimal("1600.50"), status="declined", source="source2")]
 
     results = strict_matcher.match(source, target)
 
@@ -122,23 +53,9 @@ def test_strict_matching_with_mismatch(strict_matcher):
     assert amount_mismatch.difference == "100.00"
 
 
-def test_strict_matching_missing_in_target(strict_matcher):
+def test_strict_matching_missing_in_target(strict_matcher, make_transaction):
     """Test transaction missing in target."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        )
-    ]
-
-    target = []
-
-    results = strict_matcher.match(source, target)
+    results = strict_matcher.match([make_transaction()], [])
 
     assert len(results) == 1
     assert results[0].status == MatchStatus.MISSING_IN_TARGET
@@ -146,23 +63,9 @@ def test_strict_matching_missing_in_target(strict_matcher):
     assert results[0].confidence == 0.0
 
 
-def test_strict_matching_missing_in_source(strict_matcher):
+def test_strict_matching_missing_in_source(strict_matcher, make_transaction):
     """Test transaction missing in source."""
-    source = []
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source2",
-        )
-    ]
-
-    results = strict_matcher.match(source, target)
+    results = strict_matcher.match([], [make_transaction()])
 
     assert len(results) == 1
     assert results[0].status == MatchStatus.MISSING_IN_SOURCE
@@ -170,40 +73,10 @@ def test_strict_matching_missing_in_source(strict_matcher):
     assert results[0].confidence == 0.0
 
 
-def test_strict_matching_with_duplicates(strict_matcher):
+def test_strict_matching_with_duplicates(strict_matcher, make_transaction):
     """Test duplicate detection in source transactions."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        ),
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        ),
-    ]
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source2",
-        )
-    ]
+    source = [make_transaction(), make_transaction()]
+    target = [make_transaction(source="source2")]
 
     results = strict_matcher.match(source, target)
 
@@ -229,31 +102,10 @@ def test_strict_matching_real_fixtures(
     assert missing_in_source_count == 0
 
 
-def test_mismatch_type_detection_currency(strict_matcher):
+def test_mismatch_type_detection_currency(strict_matcher, make_transaction):
     """Test currency mismatch detection."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        )
-    ]
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="USD",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source2",
-        )
-    ]
+    source = [make_transaction()]
+    target = [make_transaction(currency="USD", source="source2")]
 
     results = strict_matcher.match(source, target)
 
@@ -261,31 +113,10 @@ def test_mismatch_type_detection_currency(strict_matcher):
     assert results[0].mismatches[0].mismatch_type == MismatchType.CURRENCY
 
 
-def test_mismatch_type_detection_date(strict_matcher):
+def test_mismatch_type_detection_date(strict_matcher, make_transaction):
     """Test date mismatch detection with time difference."""
-    source = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 0, 0),
-            status="approved",
-            source="source1",
-        )
-    ]
-
-    target = [
-        Transaction(
-            transaction_id="TXN001",
-            merchant_id="M001",
-            amount=Decimal("1500.50"),
-            currency="RUB",
-            transaction_date=datetime(2026, 2, 24, 12, 1, 30),
-            status="approved",
-            source="source2",
-        )
-    ]
+    source = [make_transaction()]
+    target = [make_transaction(transaction_date=datetime(2026, 2, 24, 12, 1, 30), source="source2")]
 
     results = strict_matcher.match(source, target)
 
