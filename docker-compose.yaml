@@ -1,6 +1,8 @@
 services:
   postgres:
     image: postgres:16-alpine
+    container_name: reconciliation-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: reconciliation
       POSTGRES_USER: reconciliation
@@ -17,6 +19,8 @@ services:
 
   backend:
     build: ./backend
+    container_name: reconciliation-backend
+    restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
@@ -28,10 +32,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: uvicorn reconciliation.api.app:app --host 0.0.0.0 --port 8000 --reload
 
   frontend:
     build: ./frontend
+    container_name: reconciliation-frontend
+    restart: unless-stopped
     ports:
       - "80:80"
     depends_on:
