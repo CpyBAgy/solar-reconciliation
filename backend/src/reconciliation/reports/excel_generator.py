@@ -217,6 +217,10 @@ class ExcelReportGenerator:
                 if match_result.status == MatchStatus.MISSING_IN_TARGET
                 else match_result.target_transaction
             )
+
+            if transaction is None:
+                continue
+
             missing_in = "B" if match_result.status == MatchStatus.MISSING_IN_TARGET else "A"
 
             ws.cell(row, 1, transaction.transaction_id)

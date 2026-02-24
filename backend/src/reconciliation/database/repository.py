@@ -22,10 +22,10 @@ class ReconciliationRepository:
         job = ReconciliationJob(
             job_id=result.job_id,
             created_at=result.created_at,
-            metrics=result.metrics.model_dump(),
-            results=[r.model_dump() for r in result.results],
-            anomalies=[a.model_dump() for a in result.anomalies],
-            report_path=result.report_path,
+            metrics=result.metrics.model_dump(mode='json'),
+            results=[r.model_dump(mode='json') for r in result.results],
+            anomalies=[a.model_dump(mode='json') for a in result.anomalies],
+            report_path=str(result.report_path) if result.report_path else None,
         )
 
         self.session.add(job)
