@@ -5,6 +5,7 @@ from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, Field
+from pydantic import ValidationError as PydanticValidationError
 from pydantic_settings import BaseSettings
 
 from .exceptions import ConfigurationError
@@ -145,10 +146,11 @@ def load_config(config_path: str | Path) -> AppConfig:
 
     try:
         config = AppConfig(**data)
-        logger.info(f"Configuration loaded from {path}")
-        return config
-    except Exception as e:
+    except PydanticValidationError as e:
         raise ConfigurationError(f"Configuration validation failed: {e}") from e
+
+    logger.info(f"Configuration loaded from {path}")
+    return config
 
 
 def setup_logging(config: LoggingConfig) -> None:

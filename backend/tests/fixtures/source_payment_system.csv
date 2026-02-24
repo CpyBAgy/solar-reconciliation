@@ -1,0 +1,5 @@
+txn_id,mid,merchant,amount,currency,timestamp,status,auth_code,rrn
+TXN001,M001,Магазин Альфа,1500.50,RUB,2026-02-24 12:00:00,approved,AUTH001,RRN001
+TXN002,M002,Магазин Бета,2300.75,RUB,2026-02-24 13:15:30,approved,AUTH002,RRN002
+TXN003,M001,Магазин Альфа,500.00,RUB,2026-02-24 14:22:10,declined,AUTH003,RRN003
+TXN004,M003,Магазин Гамма,15000.00,RUB,2026-02-24 15:00:00,approved,AUTH004,RRN004
