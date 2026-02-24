@@ -1,0 +1,107 @@
+# Reconciliation Module Configuration
+
+# Matching configuration
+matching:
+  default_strategy: strict
+
+  strict:
+    key_fields:
+      - transaction_id
+    compare_fields:
+      - amount
+      - currency
+      - status
+      - transaction_date
+
+  fuzzy:
+    key_fields:
+      - transaction_id
+    fallback_keys:
+      - rrn
+      - auth_code
+    tolerances:
+      date_seconds: 60
+      amount_abs: 0.01
+    confidence_threshold: 0.8
+    compare_fields:
+      - amount
+      - currency
+      - status
+      - transaction_date
+
+  duplicate_handling: flag
+
+# Data sources configuration
+sources:
+  processing:
+    adapter: csv
+    encoding: utf-8
+    delimiter: ";"
+    date_format: "%d.%m.%Y %H:%M:%S"
+    field_mapping:
+      transaction_id: "ID операции"
+      merchant_id: "Код ТСП"
+      merchant_name: "Наименование ТСП"
+      amount: "Сумма"
+      currency: "Валюта"
+      transaction_date: "Дата операции"
+      status: "Статус"
+      card_mask: "Номер карты"
+      auth_code: "Код авторизации"
+      rrn: "RRN"
+    status_mapping:
+      "Одобрена": "approved"
+      "Отклонена": "declined"
+      "Возврат": "refund"
+      "Отмена": "reversed"
+
+  payment_system:
+    adapter: csv
+    encoding: utf-8
+    delimiter: ","
+    date_format: "%Y-%m-%d %H:%M:%S"
+    field_mapping:
+      transaction_id: "txn_id"
+      merchant_id: "mid"
+      merchant_name: "merchant"
+      amount: "amount"
+      currency: "currency"
+      transaction_date: "timestamp"
+      status: "status"
+      auth_code: "auth_code"
+      rrn: "rrn"
+    status_mapping: {}
+
+# Reports configuration
+reports:
+  output_dir: "/app/reports"
+  excel:
+    sheets:
+      - summary
+      - mismatches
+      - missing
+      - anomalies
+      - by_merchant
+
+# Analytics configuration
+analytics:
+  anomaly_detection:
+    enabled: true
+    min_transactions: 100
+    merchant_mismatch_sigma: 2.0
+    systematic_amount_diff_threshold: 0.005
+
+# Server configuration
+server:
+  host: "0.0.0.0"
+  port: 8000
+
+# Logging configuration
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  output: stdout
+  file_path: null
+
+# Invalid rows threshold (20%)
+invalid_rows_threshold: 0.2

@@ -1,5 +1,6 @@
 """Core reconciliation module."""
 
+from .config import AppConfig, Settings, load_config, setup_logging
 from .enums import MatchStatus, MismatchType, TransactionStatus
 from .exceptions import (
     AdapterError,
@@ -34,4 +35,8 @@ __all__ = [
     "ValidationError",
     "ConfigurationError",
     "MatchingError",
+    "AppConfig",
+    "Settings",
+    "load_config",
+    "setup_logging",
 ]
