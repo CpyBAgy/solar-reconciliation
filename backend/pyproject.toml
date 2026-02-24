@@ -51,6 +51,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
+"src/reconciliation/api/*.py" = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
