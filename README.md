@@ -17,31 +17,36 @@
 
 ### Требования
 
-- Python 3.12+
-- Node.js 18+
 - Docker и Docker Compose
 
-### Настройка окружения
+### Запуск одной командой
 
-1. Клонировать репозиторий
-2. Установить зависимости бэкенда:
-   ```bash
-   make install-dev
-   ```
+```bash
+docker compose up --build
+```
 
-3. Установить зависимости фронтенда:
-   ```bash
-   cd frontend && npm install
-   ```
+Приложение будет доступно по адресу: **http://localhost**
 
-4. Запустить сервисы через Docker:
-   ```bash
-   make docker-up
-   ```
+API документация: **http://localhost:8000/docs**
 
-5. Открыть приложение:
-   - Фронтенд: http://localhost
-   - API: http://localhost:8000/docs
+### Тестирование
+
+В директории `sample_data/` находятся готовые тестовые CSV файлы:
+- `test_source_a_1.csv` / `test_source_b_1.csv` - первая сверка (25 транзакций)
+- `test_source_a_2.csv` / `test_source_b_2.csv` - вторая сверка (15 транзакций)
+
+Подробная инструкция по тестированию: **[TESTING.md](TESTING.md)**
+
+### Остановка
+
+```bash
+docker compose down
+```
+
+Полная очистка (включая БД):
+```bash
+docker compose down -v
+```
 
 ### Запуск тестов
 
