@@ -31,6 +31,17 @@ export const reconciliationAPI = {
     return response.data
   },
 
+  getJobResult: async (jobId) => {
+    const history = await apiClient.get('/history', {
+      params: { limit: 1000 },
+    })
+    const job = history.data.find(j => j.job_id === jobId)
+    if (!job) {
+      throw new Error('Job not found')
+    }
+    return job
+  },
+
   getMismatches: async (jobId, page = 1, pageSize = 50) => {
     const response = await apiClient.get(`/reports/${jobId}/mismatches`, {
       params: { page, page_size: pageSize },
