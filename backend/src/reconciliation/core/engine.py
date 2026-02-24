@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from reconciliation.analytics import Aggregator
+from reconciliation.analytics import Aggregator, AnomalyDetector
 from reconciliation.core.config import AppConfig
 from reconciliation.core.exceptions import ReconciliationError
 from reconciliation.core.models import ReconciliationResult
@@ -63,9 +63,12 @@ class ReconciliationEngine:
             source_a_transactions, source_b_transactions, match_results, processing_time
         )
 
+        anomaly_detector = AnomalyDetector(self.config.analytics.anomaly_detection)
+        anomalies = anomaly_detector.detect(match_results)
+
         logger.info(
             f"Reconciliation job {job_id} completed in {processing_time:.2f}s. "
-            f"Match rate: {metrics.match_rate:.2f}%"
+            f"Match rate: {metrics.match_rate:.2f}%, Anomalies detected: {len(anomalies)}"
         )
 
         return ReconciliationResult(
@@ -73,7 +76,7 @@ class ReconciliationEngine:
             created_at=datetime.now(),
             metrics=metrics,
             results=match_results,
-            anomalies=[],
+            anomalies=anomalies,
             report_path=None,
         )
 
