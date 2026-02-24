@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'antd'
-import { Table, Card, Tag } from 'antd'
+import { useState, useEffect } from 'react'
+import { Table, Card, Tag, Alert } from 'antd'
 import { reconciliationAPI } from '../api/client'
 
 const STATUS_COLORS = {
@@ -18,6 +18,7 @@ const STATUS_LABELS = {
 
 function MismatchTable({ jobId }) {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
   const [data, setData] = useState([])
   const [pagination, setPagination] = useState({
     current: 1,
@@ -27,6 +28,7 @@ function MismatchTable({ jobId }) {
 
   const fetchMismatches = async (page, pageSize) => {
     setLoading(true)
+    setError(null)
     try {
       const result = await reconciliationAPI.getMismatches(jobId, page, pageSize)
       setData(result.items)
@@ -35,8 +37,8 @@ function MismatchTable({ jobId }) {
         pageSize: result.page_size,
         total: result.total,
       })
-    } catch (error) {
-      console.error('Error fetching mismatches:', error)
+    } catch (err) {
+      setError(err.message || 'Ошибка при загрузке расхождений')
     } finally {
       setLoading(false)
     }
@@ -108,6 +110,17 @@ function MismatchTable({ jobId }) {
 
   return (
     <Card title={`Расхождения (${pagination.total})`}>
+      {error && (
+        <Alert
+          message="Ошибка"
+          description={error}
+          type="error"
+          showIcon
+          closable
+          onClose={() => setError(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <Table
         columns={columns}
         dataSource={data}
