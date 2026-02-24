@@ -9,8 +9,9 @@ from reconciliation.core.enums import MatchStatus
 from reconciliation.core.exceptions import ReconciliationError
 
 
-def test_engine_run_strict_strategy(app_config):
+def test_engine_run_strict_strategy(app_config, tmp_path):
     """Test engine with strict matching strategy."""
+    app_config.reports.output_dir = str(tmp_path)
     engine = ReconciliationEngine(app_config)
 
     processing_csv = Path(__file__).parent / "fixtures" / "source_processing.csv"
@@ -28,8 +29,9 @@ def test_engine_run_strict_strategy(app_config):
     assert len(result.results) == 5
 
 
-def test_engine_run_fuzzy_strategy(app_config):
+def test_engine_run_fuzzy_strategy(app_config, tmp_path):
     """Test engine with fuzzy matching strategy."""
+    app_config.reports.output_dir = str(tmp_path)
     engine = ReconciliationEngine(app_config)
 
     processing_csv = Path(__file__).parent / "fixtures" / "source_processing.csv"
@@ -55,8 +57,9 @@ def test_engine_unknown_strategy(app_config):
         engine.run(processing_csv, payment_csv, strategy="unknown")
 
 
-def test_engine_metrics_calculation(app_config):
+def test_engine_metrics_calculation(app_config, tmp_path):
     """Test that engine correctly calculates metrics."""
+    app_config.reports.output_dir = str(tmp_path)
     engine = ReconciliationEngine(app_config)
 
     processing_csv = Path(__file__).parent / "fixtures" / "source_processing.csv"
@@ -73,8 +76,9 @@ def test_engine_metrics_calculation(app_config):
     assert metrics.processing_time_seconds > 0
 
 
-def test_engine_result_structure(app_config):
+def test_engine_result_structure(app_config, tmp_path):
     """Test that engine returns correct result structure."""
+    app_config.reports.output_dir = str(tmp_path)
     engine = ReconciliationEngine(app_config)
 
     processing_csv = Path(__file__).parent / "fixtures" / "source_processing.csv"
@@ -93,8 +97,9 @@ def test_engine_result_structure(app_config):
     assert all(r.status in MatchStatus for r in result.results)
 
 
-def test_engine_mismatches_by_type(app_config):
+def test_engine_mismatches_by_type(app_config, tmp_path):
     """Test that engine tracks mismatches by type."""
+    app_config.reports.output_dir = str(tmp_path)
     engine = ReconciliationEngine(app_config)
 
     processing_csv = Path(__file__).parent / "fixtures" / "source_processing.csv"

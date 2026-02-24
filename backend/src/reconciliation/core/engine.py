@@ -12,6 +12,7 @@ from reconciliation.core.exceptions import ReconciliationError
 from reconciliation.core.models import ReconciliationResult
 from reconciliation.matching.fuzzy import FuzzyMatcher
 from reconciliation.matching.strict import StrictMatcher
+from reconciliation.reports import ExcelReportGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -66,12 +67,7 @@ class ReconciliationEngine:
         anomaly_detector = AnomalyDetector(self.config.analytics.anomaly_detection)
         anomalies = anomaly_detector.detect(match_results)
 
-        logger.info(
-            f"Reconciliation job {job_id} completed in {processing_time:.2f}s. "
-            f"Match rate: {metrics.match_rate:.2f}%, Anomalies detected: {len(anomalies)}"
-        )
-
-        return ReconciliationResult(
+        result = ReconciliationResult(
             job_id=job_id,
             created_at=datetime.now(),
             metrics=metrics,
@@ -79,6 +75,17 @@ class ReconciliationEngine:
             anomalies=anomalies,
             report_path=None,
         )
+
+        report_generator = ExcelReportGenerator(self.config.reports.output_dir)
+        report_path = report_generator.generate(result)
+        result.report_path = str(report_path)
+
+        logger.info(
+            f"Reconciliation job {job_id} completed in {processing_time:.2f}s. "
+            f"Match rate: {metrics.match_rate:.2f}%, Anomalies detected: {len(anomalies)}"
+        )
+
+        return result
 
     def _load_transactions(self, file_path: Path, source_config):
         """Load transactions from CSV file using adapter."""
